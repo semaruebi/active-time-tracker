@@ -1,0 +1,10 @@
+{
+  "version": "1.1.0",
+  "programUrl": "https://raw.githubusercontent.com/semaruebi/active-time-tracker/main/Program.cs",
+  "programSha256": "23aa9ad561979a70d79484e64f8c9e1f937dbe8750c441bd0767cf9bf87bb28f",
+  "dashboardUrl": "https://raw.githubusercontent.com/semaruebi/active-time-tracker/main/dashboard.html",
+  "dashboardSha256": "3511c99fa13d9e358937098d02176432d311e388b83ad35e32dda853c8eb6739",
+  "iconUrl": "https://raw.githubusercontent.com/semaruebi/active-time-tracker/main/icon.ico",
+  "iconSha256": "361a50237192009690b009b2e7c0f0859b6f1db55687e8cd5b7b4ed6a60b1095",
+  "notes": "オンラインアップデート対応（初回リリース）"
+}
