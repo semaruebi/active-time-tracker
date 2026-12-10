@@ -199,7 +199,7 @@ namespace ActiveTimeTracker
         static string SettingsFile = Path.Combine(DataDir, "settings.txt");
 
         // ---------------- Online update ----------------
-        const string CurrentVersion = "1.1.0";
+        const string CurrentVersion = "1.1.1";
         const string UpdateManifestUrl = "https://raw.githubusercontent.com/semaruebi/active-time-tracker/main/version.json";
         static string UpdateDir = Path.Combine(DataDir, "update");
         static string UpdateLogFile = Path.Combine(DataDir, "update.log");
@@ -677,7 +677,8 @@ namespace ActiveTimeTracker
 
         static bool IsDawProcess(string pname)
         {
-            return pname.IndexOf("Fender Studio", StringComparison.OrdinalIgnoreCase) >= 0
+            return Eq(pname, "Studio Pro")
+                || pname.IndexOf("Fender Studio", StringComparison.OrdinalIgnoreCase) >= 0
                 || pname.IndexOf("Studio One", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
@@ -935,6 +936,12 @@ namespace ActiveTimeTracker
             return (sec / 3600).ToString() + ":" + ((sec % 3600) / 60).ToString("00");
         }
 
+        static string NormalizeCategory(string c)
+        {
+            if (string.Equals(c, "Studio Pro", StringComparison.OrdinalIgnoreCase)) return AppFsp;
+            return c;
+        }
+
         static void LoadData()
         {
             LoadFile(DataFile, true);
@@ -966,6 +973,11 @@ namespace ActiveTimeTracker
                         date = parts[0]; category = parts[1]; subcategory = NoSub;
                         if (!long.TryParse(parts[2], out sec)) continue;
                     }
+                    // Older builds recorded the DAW under its process name "Studio Pro";
+                    // fold those rows into the canonical DAW category.
+                    string normCategory = NormalizeCategory(category);
+                    bool wasRenamed = !string.Equals(normCategory, category, StringComparison.Ordinal);
+                    category = normCategory;
                     Dictionary<string, Dictionary<string, long>> day;
                     if (!Data.TryGetValue(date, out day))
                     {
@@ -978,7 +990,11 @@ namespace ActiveTimeTracker
                         cat = new Dictionary<string, long>();
                         day[category] = cat;
                     }
-                    cat[subcategory] = sec;
+                    long existingSec;
+                    if (wasRenamed && cat.TryGetValue(subcategory, out existingSec))
+                        cat[subcategory] = existingSec + sec;
+                    else
+                        cat[subcategory] = sec;
                 }
             }
             catch { }
