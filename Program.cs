@@ -199,7 +199,7 @@ namespace ActiveTimeTracker
         static string SettingsFile = Path.Combine(DataDir, "settings.txt");
 
         // ---------------- Online update ----------------
-        const string CurrentVersion = "1.1.1";
+        const string CurrentVersion = "1.1.2";
         const string UpdateManifestUrl = "https://raw.githubusercontent.com/semaruebi/active-time-tracker/main/version.json";
         static string UpdateDir = Path.Combine(DataDir, "update");
         static string UpdateLogFile = Path.Combine(DataDir, "update.log");

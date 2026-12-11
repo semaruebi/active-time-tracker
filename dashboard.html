@@ -102,6 +102,18 @@
   .saved{ color:var(--lav); font-size:13px; font-weight:700; margin-left:10px; display:none; }
   .note{ font-size:12px; color:var(--muted); margin-top:14px; line-height:1.8; }
   .empty{ color:var(--muted); font-size:13px; padding:6px 0; }
+
+  /* Pie (donut) summary */
+  .pie-wrap{ display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin:2px 0 12px; }
+  .pie-svg{ flex:none; }
+  .pie-legend{ flex:1; min-width:190px; }
+  .pie-leg{ display:flex; align-items:center; gap:8px; padding:3px 0; font-size:12.5px;
+            border-bottom:2px dotted var(--line); }
+  .pie-leg:last-child{ border-bottom:none; }
+  .pie-dot{ width:12px; height:12px; border-radius:4px; flex:none; }
+  .pie-leg .nm{ flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500; }
+  .pie-leg .tm{ font-family:"DotGothic16",sans-serif; font-size:13px; }
+  .pie-leg .pc{ color:var(--muted); font-size:11.5px; min-width:46px; text-align:right; }
 </style>
 </head>
 <body>
@@ -137,8 +149,8 @@
       <div id="dawDetail" style="margin-top:12px"></div>
     </div>
 
-    <div class="sec-label"><span class="num">02</span>TODAY<span>今日のアプリ別（Chromeはサイト別内訳つき）</span></div>
-    <div class="card" id="todayList"></div>
+    <div class="sec-label"><span class="num">02</span>TODAY<span>今日のアプリ別（円グラフ＋Chromeはサイト別内訳つき）</span></div>
+    <div class="card"><div id="todayPie"></div><div id="todayList"></div></div>
 
     <div class="sec-label"><span class="num">03</span>MAIN<span>主要項目（今日／直近7日／累計）</span></div>
     <div class="card">
@@ -236,11 +248,46 @@ function rowHtml(name, sec, max, cls, subrow){
     '<div class="bar '+(cls||"")+'"><i style="width:'+pct+'%"></i></div>'+
     '<div class="time">'+fmt(sec)+'</div></div>';
 }
+var PIE_COLORS = ["#7FB2E0","#93A8D8","#F2A9C4","#9AD6B4","#F7CE8B","#B79CED","#8AD3D8","#F5A98B"];
+function pieHtml(cats){
+  if(!cats || !cats.length) return "";
+  var total = 0;
+  cats.forEach(function(c){ total += c.seconds||0; });
+  if(total<=0) return "";
+  var sorted = cats.slice().sort(function(a,b){ return (b.seconds||0)-(a.seconds||0); });
+  var slices = sorted.slice(0,7);
+  var rest = sorted.slice(7);
+  if(rest.length){
+    var rs = 0;
+    rest.forEach(function(c){ rs += c.seconds||0; });
+    slices.push({ name:"その他（"+rest.length+"件）", seconds: rs });
+  }
+  var R = 54, C = 2*Math.PI*R, off = 0, segs = "", legend = "";
+  slices.forEach(function(c, i){
+    var frac = (c.seconds||0)/total, len = frac*C;
+    var col = PIE_COLORS[i % PIE_COLORS.length];
+    segs += '<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="26"'
+          + ' stroke-dasharray="'+Math.max(0, len-1.5).toFixed(2)+' '+C.toFixed(2)+'"'
+          + ' stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 70 70)"/>';
+    off += len;
+    var pct = Math.round(frac*1000)/10;
+    legend += '<div class="pie-leg"><span class="pie-dot" style="background:'+col+'"></span>'
+            + '<span class="nm">'+esc(c.name)+'</span>'
+            + '<span class="tm">'+fmt(c.seconds)+'</span>'
+            + '<span class="pc">'+pct+'%</span></div>';
+  });
+  return '<div class="pie-wrap"><svg class="pie-svg" width="140" height="140" viewBox="0 0 140 140">'
+    + '<circle cx="70" cy="70" r="'+R+'" fill="none" stroke="#E7F1F9" stroke-width="26"/>'
+    + segs
+    + '<text x="70" y="66" text-anchor="middle" font-size="11" fill="#8AA3B8">合計</text>'
+    + '<text x="70" y="85" text-anchor="middle" font-size="15" font-family="DotGothic16" fill="#3D5A76">'+fmtShort(total)+'</text>'
+    + '</svg><div class="pie-legend">'+legend+'</div></div>';
+}
 function catsHtml(cats){
   if(!cats || !cats.length) return '<div class="empty">記録はないよ</div>';
   var max = 0;
   cats.forEach(function(c){ if(c.seconds>max) max=c.seconds; });
-  var html = "";
+  var html = pieHtml(cats);
   cats.forEach(function(c){
     html += rowHtml(c.name, c.seconds, max, "");
     (c.subs||[]).forEach(function(s){
@@ -335,6 +382,7 @@ function render(d){
   });
   dd.innerHTML = html || '<div class="empty">まだ今日のDAW記録はないよ</div>';
 
+  document.getElementById("todayPie").innerHTML = pieHtml(d.today||[]);
   var tl = document.getElementById("todayList");
   var max = 0;
   (d.today||[]).forEach(function(a){ if(a.seconds>max) max=a.seconds; });
